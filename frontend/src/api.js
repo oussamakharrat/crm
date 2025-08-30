@@ -1,8 +1,12 @@
 import axios from "axios";
 
   console.log("api.js loaded");
+
+// Use environment variable for API URL, fallback to relative URL for Vercel
+const baseURL = import.meta.env.VITE_API_URL || "/api";
+
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: baseURL,
   headers: { "Content-Type": "application/json" },
 });
 

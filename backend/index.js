@@ -41,7 +41,12 @@ if (!fs.existsSync(appDir)) {
 }
 
 app.use(express.json());
-app.use(cors());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? ['https://your-vercel-domain.vercel.app', 'http://localhost:3000']
+    : true,
+  credentials: true
+}));
 
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -59,7 +64,10 @@ if (process.env.NODE_ENV !== 'test') {
     })
     .catch(err => {
       console.error('Database connection failed:', err);
-      process.exit(1);
+      // Don't exit in serverless environment
+      if (process.env.NODE_ENV !== 'production') {
+        process.exit(1);
+      }
     });
 }
 
@@ -73,7 +81,13 @@ app.use("/api", notificationRoutes);
 app.use('/settings', settingsRoutes);
 app.use('/api/ai-leads', aiLeadRoutes);
 
-app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-});
+// Only start server if not in Vercel environment
+if (process.env.NODE_ENV !== 'production' || process.env.VERCEL !== '1') {
+  app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+// Export for Vercel serverless functions
+export default app;
 
