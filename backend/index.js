@@ -1,6 +1,5 @@
 import express from 'express';
 import dotenv from 'dotenv';
-import connectDB  from './config/db.js';
 import userRoutes from './routes/userRoutes.js';
 import dealRoutes from './routes/dealRoutes.js';
 import cors from 'cors';
@@ -42,9 +41,7 @@ if (!fs.existsSync(appDir)) {
 
 app.use(express.json());
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://your-vercel-domain.vercel.app', 'http://localhost:3000']
-    : true,
+  origin: true,
   credentials: true
 }));
 
@@ -57,17 +54,13 @@ app.get("/", (req, res) => {
 
 // Test the connection at startup
 if (process.env.NODE_ENV !== 'test') {
-  db.getConnection()
-    .then(connection => {
+  db.execute('SELECT 1')
+    .then(() => {
       console.log('Database connected!');
-      connection.release();
     })
     .catch(err => {
       console.error('Database connection failed:', err);
-      // Don't exit in serverless environment
-      if (process.env.NODE_ENV !== 'production') {
-        process.exit(1);
-      }
+      process.exit(1);
     });
 }
 
@@ -81,13 +74,10 @@ app.use("/api", notificationRoutes);
 app.use('/settings', settingsRoutes);
 app.use('/api/ai-leads', aiLeadRoutes);
 
-// Only start server if not in Vercel environment
-if (process.env.NODE_ENV !== 'production' || process.env.VERCEL !== '1') {
-  app.listen(PORT, () => {
-      console.log(`Server running at http://localhost:${PORT}`);
-  });
-}
+// Start the server
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
 
-// Export for Vercel serverless functions
 export default app;
 
